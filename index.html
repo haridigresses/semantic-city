@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Semantic City — Port Wrenling</title>
+<style>
+  :root {
+    --bg: #fbfbfa;
+    --ink: #1c1c1e;
+    --ink-soft: #8a8a8e;
+    --ink-faint: #b5b5ba;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { height: 100%; overflow: hidden; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ---------- top bar ---------- */
+  #topbar {
+    position: fixed;
+    top: 16px; left: 50%;
+    transform: translateX(-50%);
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    background: rgba(255,255,255,0.86);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(0,0,0,0.06);
+    border-radius: 999px;
+    padding: 8px 10px 8px 20px;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.06);
+  }
+  #topbar .brand {
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+  }
+  #topbar .brand span { color: var(--ink-faint); font-weight: 500; }
+  #modes { display: flex; gap: 4px; }
+  .mode {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--ink-soft);
+    padding: 6px 13px;
+    border-radius: 999px;
+    cursor: pointer;
+    user-select: none;
+    white-space: nowrap;
+    transition: color .2s, background .2s;
+  }
+  .mode:hover { color: var(--ink); }
+  .mode.active {
+    background: var(--ink);
+    color: #fff;
+    font-weight: 600;
+  }
+
+  /* ---------- canvas ---------- */
+  #world { position: absolute; inset: 0; }
+
+  .card {
+    position: absolute;
+    background: #fff;
+    border-radius: 10px;
+    border: 1px solid var(--tint, rgba(0,0,0,0.07));
+    box-shadow: 0 1px 3px rgba(20,20,30,0.04), 0 4px 14px rgba(20,20,30,0.03);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .card.sponsored {
+    border-color: var(--tint);
+    box-shadow: 0 0 0 1px var(--tint), 0 2px 18px var(--glow), 0 1px 3px rgba(20,20,30,0.05);
+  }
+
+  .card .body { padding: var(--pad); min-height: 0; }
+  .card .title {
+    font-weight: 650;
+    line-height: 1.16;
+    letter-spacing: -0.014em;
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+  }
+  .card .meta {
+    color: var(--ink-soft);
+    line-height: 1.35;
+    margin-top: 0.45em;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .card .desc {
+    color: var(--ink-soft);
+    line-height: 1.4;
+    margin-top: 0.6em;
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+  }
+  .card .foot {
+    padding: var(--pad);
+    padding-top: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .card .attendees { color: var(--ink-faint); white-space: nowrap; }
+  .card .actions { display: flex; gap: 6px; }
+  .card .actions span {
+    border: 1px solid rgba(0,0,0,0.08);
+    border-radius: 999px;
+    padding: 0.28em 0.75em;
+    color: var(--ink-soft);
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .card .actions span.primary {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: #fff;
+  }
+  .card .kicker {
+    font-size: 0.72em;
+    font-weight: 600;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 0.5em;
+    display: flex;
+    align-items: center;
+    gap: 0.6em;
+  }
+  .card .kicker .sp {
+    color: var(--ink-faint);
+    font-weight: 500;
+    letter-spacing: 0.06em;
+  }
+
+  /* tiny cards: single centered line */
+  .card.t-tiny .body {
+    display: flex;
+    align-items: center;
+    height: 100%;
+    padding: 0 var(--pad);
+  }
+  .card.t-tiny .title {
+    -webkit-line-clamp: 1;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    display: block;
+    font-weight: 550;
+  }
+</style>
+</head>
+<body>
+
+<div id="topbar">
+  <div class="brand">Semantic City <span>· Port Wrenling</span></div>
+  <div id="modes">
+    <div class="mode active" data-mode="relevance">Relevance</div>
+    <div class="mode" data-mode="soon">Happening Soon</div>
+    <div class="mode" data-mode="walk">Walking Time</div>
+    <div class="mode" data-mode="gems">Hidden Gems</div>
+  </div>
+</div>
+
+<div id="world"></div>
+
+<script>
+/* =====================================================================
+   Semantic City — first pass: static packed render (screen 1)
+   ===================================================================== */
+
+/* ---------- seeded rng so the city is stable between reloads ---------- */
+let _s = 1337;
+function rnd() { _s = (_s * 16807) % 2147483647; return (_s - 1) / 2147483646; }
+function pick(a) { return a[Math.floor(rnd() * a.length)]; }
+function ri(lo, hi) { return lo + Math.floor(rnd() * (hi - lo + 1)); }
+
+/* ---------- categories: subtle pastel tints ---------- */
+const CATS = {
+  event:      { tint: "rgba(255,120,90,0.28)",  glow: "rgba(255,120,90,0.14)",  accent: "#d96a4b" },
+  food:       { tint: "rgba(240,170,60,0.30)",  glow: "rgba(240,170,60,0.15)",  accent: "#c08a2e" },
+  community:  { tint: "rgba(90,180,120,0.30)",  glow: "rgba(90,180,120,0.14)",  accent: "#4d9968" },
+  classified: { tint: "rgba(160,120,220,0.28)", glow: "rgba(160,120,220,0.14)", accent: "#8a6cc0" },
+  service:    { tint: "rgba(110,140,200,0.30)", glow: "rgba(110,140,200,0.14)", accent: "#5f7cb8" },
+  fitness:    { tint: "rgba(80,180,190,0.30)",  glow: "rgba(80,180,190,0.14)",  accent: "#3f9aa6" },
+};
+
+/* ---------- Port Wrenling: playful fictional data ---------- */
+const VENUES = ["The Soggy Otter","Brinehouse No. 9","Wrenling Commons","The Copper Squid","Halfmoon Arcade","Old Ferry Shed","The Peculiar Pigeon","Gaslamp & Grommet","The Drowned Anchor","Mossbank Hall","The Tilted Teapot","Foghorn Social Club","The Velvet Barnacle","Quayside Works","Lantern Row","The Bent Compass"];
+const STREETS = ["Eelgrass Ln","Cannery Row","Wick St","Perch Ave","Bellpull Blvd","Foghollow Rd","Tidesmith St","Old Mast Way"];
+
+const TEMPLATES = {
+  event: [
+    ["Trivia Night: Obscure Maritime Disasters","Winner takes the cursed trophy home for a week"],
+    ["Moth Taxidermy Workshop (beginners)","All moths ethically sourced. Pins provided"],
+    ["Lighthouse Choir — open rehearsal","We sing at the fog. The fog occasionally answers"],
+    ["Silent Disco on the Ferry Deck","Three channels: sea shanties, techno, whale sounds"],
+    ["Annual Eel Census Volunteer Night","Bring waders. The eels know the schedule"],
+    ["Foghorn Appreciation Society AGM","Agenda: one long item"],
+    ["Midnight Croquet League — finals","Glow mallets. Grudges welcome"],
+    ["Poetry Slam: Odes to the Harbor Crane","The crane will be present and unmoved"],
+    ["Board Game Night: 1,000-piece edition","Someone lost the rulebook in 2019. We persist"],
+    ["Open Mic at the Soggy Otter","Accordion players get free chowder"],
+    ["Tide Pool Speed Dating","Meet someone. Also meet an anemone"],
+    ["Vinyl Swap: Nautical Pressings Only","Yes, the whale-song bootlegs count"],
+    ["Candle Dipping & Complaining Hour","Two great traditions, one room"],
+    ["Wrenling Repair Café","Bring your broken toaster and your feelings"],
+  ],
+  food: [
+    ["Chowder Crawl — six kitchens","One spoon. Six broths. No mercy"],
+    ["Pop-up: Fermented Everything","The kimchi has opinions"],
+    ["Night Market on Lantern Row","41 stalls, one very persuasive dumpling cart"],
+    ["Oyster Happy Hour","Shuck responsibly"],
+    ["Pie Contest: Savory Division","Judges are sworn to secrecy and fullness"],
+    ["Mushroom Foraging Brunch","We eat what we found. Lawyer present"],
+    ["Kelp Tasting Flight","Notes of ocean, hints of more ocean"],
+    ["Bread Line: Sourdough Drop, 5pm","Loaves named after local fishermen"],
+  ],
+  community: [
+    ["Volunteers needed: Repaint the Pier Mural","The kraken's third arm has faded"],
+    ["Town Meeting: The Seagull Question","Round 14. Bring earplugs"],
+    ["Community Garden Plot Lottery","Win 4m² of extremely optimistic soil"],
+    ["Free Sailing Lessons for Teens","Capsizing is part of the curriculum"],
+    ["Book Club: Books Found in Free Boxes","This month: a water-damaged thriller"],
+    ["Neighborhood Cleanup — North Quay","Gloves, bags, and gossip provided"],
+    ["Language Exchange: Gullish / English","Mostly screaming, but friendly"],
+    ["Stargazing on Mossbank Hill","Clouds likely. Enthusiasm mandatory"],
+  ],
+  classified: [
+    ["Lost: One Parrot, Answers to 'Admiral'","Swears fluently in three languages"],
+    ["Free: 200 Mason Jars, Slight Haunting","Previous owner made a lot of jam. Or something"],
+    ["Looking for: Tennis Partner, Mediocre","I will lose. I just want the cardio"],
+    ["For Sale: Rowboat, Sees Other Boats","Open relationship. $250 OBO"],
+    ["Garage Sale: Retired Sea Captain's Attic","Maps, brass things, one locked chest (no key)"],
+    ["Seeking: Accordion Teacher","Neighbors have signed a waiver"],
+    ["Free Firewood — you split it","The log pile has become load-bearing"],
+    ["Wanted: Someone to Water My Ferns","Two weeks. They're sensitive. There are 40"],
+    ["Found: Set of Keys on Perch Ave","One key is comically large"],
+    ["For Trade: Kayak for Standing Desk","Life changes. Backs change with it"],
+  ],
+  service: [
+    ["Dr. Molar's Dentistry","Now with a saltwater-free rinse option"],
+    ["Wrenling Watch & Barometer Repair","We also fix moods, occasionally"],
+    ["Same-Day Net Mending","Holes are our whole business"],
+    ["The Fog Insurance Agency","Coverage for what you can't see coming"],
+    ["Quayside Tax Prep","We understand fishing income. Sadly"],
+    ["Barber on Bellpull — walk-ins","Beard trims include one sea story"],
+    ["Pet Grooming: Salty Dog Edition","De-barnacling costs extra"],
+    ["Bicycle Tune-ups at the Ferry Shed","Rust is a lifestyle, but we can help"],
+  ],
+  fitness: [
+    ["Sunrise Cold Plunge Club","The water is 9°C. The regret is temporary"],
+    ["Rooftop Yoga at Halfmoon Arcade","Savasana with seagull commentary"],
+    ["Dockworkers' Strength Circuit","Weights are just crates. Always were"],
+    ["Fog Run 5K — weekly","Course visible up to 4 meters ahead"],
+    ["Kayak Polo Pickup Games","Rules negotiable, splashing guaranteed"],
+    ["Tai Chi on the Old Ferry Deck","Slow enough that the tide participates"],
+  ],
+};
+
+function minutesLabel(m) {
+  if (m < 60) return "in " + m + " min";
+  if (m < 60 * 24) { const h = Math.round(m / 60); return "in " + h + (h === 1 ? " hr" : " hrs"); }
+  const d = Math.round(m / 1440); return "in " + d + (d === 1 ? " day" : " days");
+}
+
+function makeItems() {
+  const items = [];
+  let id = 0;
+  const counts = { event: 52, food: 30, community: 30, classified: 42, service: 26, fitness: 22 };
+  for (const cat of Object.keys(counts)) {
+    const tpl = TEMPLATES[cat];
+    for (let i = 0; i < counts[cat]; i++) {
+      const [title, desc] = tpl[i % tpl.length];
+      const suffix = i >= tpl.length ? " · " + pick(["II","weekly","North Quay","encore","vol. " + ri(2,9)]) : "";
+      items.push({
+        id: id++,
+        cat,
+        title: title + suffix,
+        desc,
+        venue: pick(VENUES),
+        street: pick(STREETS),
+        walkMin: ri(2, 38),
+        startsInMin: ri(10, 4320),           // 10 min .. 3 days
+        popularity: rnd(),                    // 0..1
+        uniqueness: rnd(),                    // 0..1
+        affinity: rnd(),                      // fake personal relevance
+        attendees: ri(0, 240),
+        sponsored: rnd() < 0.045,
+      });
+    }
+  }
+  // deterministic shuffle so categories/sizes intermix on the canvas
+  for (let i = items.length - 1; i > 0; i--) {
+    const j = Math.floor(rnd() * (i + 1));
+    [items[i], items[j]] = [items[j], items[i]];
+  }
+  return items;
+}
+
+/* ---------- scoring: one number decides size ---------- */
+function soonness(m) { return Math.max(0, 1 - m / 1440); } // within a day
+const SCORERS = {
+  relevance: it => 0.42 * it.affinity + 0.22 * it.popularity + 0.18 * it.uniqueness + 0.18 * soonness(it.startsInMin),
+  soon:      it => 0.75 * Math.max(0, 1 - it.startsInMin / 240) + 0.15 * it.popularity + 0.10 * it.affinity,
+  walk:      it => 0.75 * Math.max(0, 1 - it.walkMin / 40) + 0.15 * it.affinity + 0.10 * soonness(it.startsInMin),
+  gems:      it => 0.55 * it.uniqueness + 0.30 * (1 - it.popularity) + 0.15 * it.affinity,
+};
+function scoreAll(items, mode) {
+  for (const it of items) {
+    let s = SCORERS[mode](it);
+    if (it.sponsored) s = Math.min(1, s + 0.15);
+    it.score = Math.max(0.02, s);
+    it.value = Math.max(Math.pow(it.score, 2.6), 0.0065); // exaggerate, but floor so tiny cards stay renderable
+  }
+}
+
+/* ---------- binary treemap: order-preserving, good aspect ratios ----------
+   Deliberately NOT sorted by size — the spec's whole point is intermixing.
+   Recursive half-split keeps rectangles chunky regardless of item order. */
+function binaryTreemap(items, x, y, w, h, out) {
+  if (!items.length) return;
+  if (items.length === 1) { out.push({ it: items[0], x, y, w, h }); return; }
+  const total = items.reduce((s, it) => s + it.value, 0);
+  let acc = 0, i = 0;
+  while (i < items.length - 1 && acc + items[i].value <= total / 2) { acc += items[i].value; i++; }
+  if (i === 0) { i = 1; acc = items[0].value; }
+  const fa = acc / total;
+  const a = items.slice(0, i), b = items.slice(i);
+  if (w >= h) {
+    binaryTreemap(a, x, y, w * fa, h, out);
+    binaryTreemap(b, x + w * fa, y, w * (1 - fa), h, out);
+  } else {
+    binaryTreemap(a, x, y, w, h * fa, out);
+    binaryTreemap(b, x, y + h * fa, w, h * (1 - fa), out);
+  }
+}
+
+/* ---------- render ---------- */
+const GAP = 6;
+const world = document.getElementById("world");
+
+function tierFor(wpx, hpx) {
+  const area = wpx * hpx;
+  if (area > 30000 && wpx > 175) return "large";
+  if (area > 15000 && wpx > 120) return "medium";
+  if (area > 5200) return "small";
+  return "tiny";
+}
+
+function cardHTML(it, tier, wpx, hpx) {
+  const c = CATS[it.cat];
+  const base = Math.sqrt(wpx * hpx);
+  const titleSize = Math.max(11, Math.min(30, base / 9.5));
+  const metaSize = Math.max(9.5, Math.min(14, base / 17));
+  const pad = Math.max(8, Math.min(26, base / 11));
+  const sp = it.sponsored ? '<span class="sp">SPONSORED</span>' : "";
+  const catLabel = { event: "Event", food: "Food & Drink", community: "Community", classified: "Classified", service: "Service", fitness: "Fitness" }[it.cat];
+  const when = minutesLabel(it.startsInMin);
+  const clamp = tier === "large" ? 3 : 2;
+
+  let inner = "";
+  if (tier === "large") {
+    inner = `
+      <div class="body" style="font-size:${metaSize}px">
+        <div class="kicker">${catLabel}${sp}</div>
+        <div class="title" style="font-size:${titleSize}px; -webkit-line-clamp:${clamp}">${it.title}</div>
+        <div class="meta">${it.venue} · ${when} · ${it.walkMin} min walk</div>
+        <div class="desc">${it.desc}</div>
+      </div>
+      <div class="foot" style="font-size:${metaSize}px">
+        <span class="attendees">${it.attendees > 0 ? it.attendees + " interested" : "be the first"}</span>
+        <span class="actions"><span class="primary">Interested</span><span>Save</span></span>
+      </div>`;
+  } else if (tier === "medium") {
+    inner = `
+      <div class="body" style="font-size:${metaSize}px">
+        ${it.sponsored ? `<div class="kicker">${sp}</div>` : ""}
+        <div class="title" style="font-size:${titleSize}px; -webkit-line-clamp:${clamp}">${it.title}</div>
+        <div class="meta">${when} · ${it.walkMin} min</div>
+      </div>`;
+  } else if (tier === "small") {
+    inner = `
+      <div class="body">
+        <div class="title" style="font-size:${titleSize}px; -webkit-line-clamp:2">${it.title}</div>
+      </div>`;
+  } else {
+    inner = `
+      <div class="body">
+        <div class="title" style="font-size:${Math.max(10, titleSize)}px">${it.title}</div>
+      </div>`;
+  }
+  return inner;
+}
+
+function render(items, mode) {
+  scoreAll(items, mode);
+  const W = window.innerWidth, H = window.innerHeight;
+  const rects = [];
+  binaryTreemap(items, 0, 0, W, H, rects);
+
+  world.innerHTML = "";
+  for (const r of rects) {
+    const wpx = r.w - GAP, hpx = r.h - GAP;
+    if (wpx < 14 || hpx < 12) continue;
+    const tier = tierFor(wpx, hpx);
+    const c = CATS[r.it.cat];
+    const el = document.createElement("div");
+    el.className = "card t-" + tier + (r.it.sponsored ? " sponsored" : "");
+    el.style.cssText = `left:${r.x + GAP / 2}px; top:${r.y + GAP / 2}px; width:${wpx}px; height:${hpx}px; --tint:${c.tint}; --glow:${c.glow}; --accent:${c.accent}; --pad:${Math.max(7, Math.min(24, Math.sqrt(wpx * hpx) / 11))}px;`;
+    el.innerHTML = cardHTML(r.it, tier, wpx, hpx);
+    world.appendChild(el);
+  }
+}
+
+const items = makeItems();
+render(items, "relevance");
+window.addEventListener("resize", () => render(items, currentMode));
+
+/* mode chips re-render (static repack for now; morph animation comes next) */
+let currentMode = "relevance";
+document.getElementById("modes").addEventListener("click", e => {
+  const m = e.target.closest(".mode");
+  if (!m) return;
+  document.querySelectorAll(".mode").forEach(x => x.classList.toggle("active", x === m));
+  currentMode = m.dataset.mode;
+  render(items, currentMode);
+});
+</script>
+</body>
+</html>
