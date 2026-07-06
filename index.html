@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Semantic City — Port Wrenling</title>
 <style>
   :root {
@@ -193,6 +193,25 @@
   #legend input[type="color"]::-webkit-color-swatch { border: none; border-radius: 50%; }
 
   /* ---------- hint ---------- */
+  /* ---------- small screens ---------- */
+  @media (max-width: 620px) {
+    #topbar {
+      top: 10px;
+      gap: 8px;
+      padding: 6px 8px 6px 14px;
+      max-width: 94vw;
+    }
+    #topbar .brand { font-size: 12px; }
+    #topbar .brand span { display: none; }        /* hide "· Port Wrenling" */
+    #modes { overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+    #modes::-webkit-scrollbar { display: none; }
+    .mode { font-size: 11px; padding: 5px 10px; }
+    #legend { left: 10px; bottom: 10px; padding: 6px; gap: 0; }
+    #legend .cat { font-size: 11px; padding: 2px 4px; gap: 6px; }
+    #minimap { right: 10px; bottom: 10px; }
+    #hint { bottom: 12px; }
+  }
+
   #hint {
     position: fixed;
     bottom: 20px; left: 50%;
@@ -434,14 +453,52 @@ function centerCamera() {
   clampCam();
 }
 
-/* ---------- pan ---------- */
+/* ---------- pan (1 pointer) & pinch-zoom (2 pointers) ---------- */
+const pointers = new Map();      // pointerId -> [x, y]
 let dragging = false, moved = false, lastP = null;
+let pinch = null;                // { dist, mid: [x, y] }
+
+function pinchState() {
+  const [a, b] = [...pointers.values()];
+  return {
+    dist: Math.hypot(a[0] - b[0], a[1] - b[1]),
+    mid: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2],
+  };
+}
+
 viewportEl.addEventListener("pointerdown", e => {
-  dragging = true; moved = false; lastP = [e.clientX, e.clientY];
-  viewportEl.classList.add("grabbing");
+  pointers.set(e.pointerId, [e.clientX, e.clientY]);
   viewportEl.setPointerCapture(e.pointerId);
+  if (pointers.size === 2) {
+    pinch = pinchState();
+    dragging = false;
+  } else if (pointers.size === 1) {
+    dragging = true; moved = false; lastP = [e.clientX, e.clientY];
+    viewportEl.classList.add("grabbing");
+  }
 });
 viewportEl.addEventListener("pointermove", e => {
+  if (!pointers.has(e.pointerId)) return;
+  pointers.set(e.pointerId, [e.clientX, e.clientY]);
+
+  if (pinch && pointers.size >= 2) {
+    const now = pinchState();
+    if (now.dist > 0 && pinch.dist > 0) {
+      const zNew = clamp(cam.z * (now.dist / pinch.dist), 0.32, 5);
+      // zoom toward the pinch midpoint, then pan by midpoint drift
+      const wx = (pinch.mid[0] - cam.tx) / cam.z;
+      const wy = (pinch.mid[1] - cam.ty) / cam.z;
+      cam.z = zNew;
+      cam.tx = now.mid[0] - wx * cam.z;
+      cam.ty = now.mid[1] - wy * cam.z;
+      clampCam(); applyCam();
+      moved = true;
+      hideHint();
+    }
+    pinch = now;
+    return;
+  }
+
   if (!dragging) return;
   const dx = e.clientX - lastP[0], dy = e.clientY - lastP[1];
   if (Math.abs(dx) + Math.abs(dy) > 3) moved = true;
@@ -450,10 +507,19 @@ viewportEl.addEventListener("pointermove", e => {
   clampCam(); applyCam();
   hideHint();
 });
-viewportEl.addEventListener("pointerup", e => {
-  dragging = false;
-  viewportEl.classList.remove("grabbing");
-});
+function endPointer(e) {
+  pointers.delete(e.pointerId);
+  if (pointers.size < 2) pinch = null;
+  if (pointers.size === 1) {
+    lastP = [...pointers.values()][0];   // hand off to single-finger pan without a jump
+    dragging = true;
+  } else if (pointers.size === 0) {
+    dragging = false;
+    viewportEl.classList.remove("grabbing");
+  }
+}
+viewportEl.addEventListener("pointerup", endPointer);
+viewportEl.addEventListener("pointercancel", endPointer);
 viewportEl.addEventListener("click", e => {
   if (moved) { e.stopPropagation(); moved = false; }
 }, true);
@@ -589,10 +655,11 @@ function scheduleTierUpdate() {
    ===================================================================== */
 const mm = document.getElementById("minimap");
 const mmCtx = mm.getContext("2d");
-const MM_W = 168;
+let MM_W = 168;
 let MM_H = 100;
 
 function sizeMinimap() {
+  MM_W = window.innerWidth < 620 ? 104 : 168;
   MM_H = Math.round(MM_W * (WH / WW));
   const dpr = window.devicePixelRatio || 1;
   mm.width = MM_W * dpr; mm.height = MM_H * dpr;
