@@ -37,35 +37,34 @@
     padding: 8px 10px 8px 20px;
     box-shadow: 0 4px 24px rgba(0,0,0,0.06);
   }
-  #topbar .brand {
-    font-size: 13px;
-    font-weight: 700;
-    letter-spacing: 0.02em;
-    white-space: nowrap;
-  }
+  #topbar .brand { font-size: 13px; font-weight: 700; letter-spacing: 0.02em; white-space: nowrap; }
   #topbar .brand span { color: var(--ink-faint); font-weight: 500; }
   #modes { display: flex; gap: 4px; }
   .mode {
-    font-size: 12px;
-    font-weight: 500;
-    color: var(--ink-soft);
-    padding: 6px 13px;
-    border-radius: 999px;
-    cursor: pointer;
-    user-select: none;
-    white-space: nowrap;
+    font-size: 12px; font-weight: 500; color: var(--ink-soft);
+    padding: 6px 13px; border-radius: 999px; cursor: pointer;
+    user-select: none; white-space: nowrap;
     transition: color .2s, background .2s;
   }
   .mode:hover { color: var(--ink); }
-  .mode.active {
-    background: var(--ink);
-    color: #fff;
-    font-weight: 600;
+  .mode.active { background: var(--ink); color: #fff; font-weight: 600; }
+
+  /* ---------- viewport & world ---------- */
+  #viewport {
+    position: absolute; inset: 0;
+    overflow: hidden;
+    cursor: grab;
+    touch-action: none;
+  }
+  #viewport.grabbing { cursor: grabbing; }
+  #world {
+    position: absolute;
+    transform-origin: 0 0;
+    background-image: radial-gradient(rgba(0,0,0,0.05) 1px, transparent 1.5px);
+    background-size: 26px 26px;
   }
 
-  /* ---------- canvas ---------- */
-  #world { position: absolute; inset: 0; }
-
+  /* ---------- cards ---------- */
   .card {
     position: absolute;
     background: #fff;
@@ -76,91 +75,137 @@
     display: flex;
     flex-direction: column;
     justify-content: space-between;
+    transition: left .65s cubic-bezier(.22,1,.36,1), top .65s cubic-bezier(.22,1,.36,1),
+                width .65s cubic-bezier(.22,1,.36,1), height .65s cubic-bezier(.22,1,.36,1),
+                opacity .3s, box-shadow .25s;
   }
+  .card:hover {
+    box-shadow: 0 2px 6px rgba(20,20,30,0.07), 0 10px 30px rgba(20,20,30,0.08);
+    z-index: 5;
+  }
+  .card.dimmed { opacity: 0.18; pointer-events: none; }
   .card.sponsored {
-    border-color: var(--tint);
     box-shadow: 0 0 0 1px var(--tint), 0 2px 18px var(--glow), 0 1px 3px rgba(20,20,30,0.05);
   }
 
-  .card .body { padding: var(--pad); min-height: 0; }
+  .card .body { padding: var(--pad); min-height: 0; flex: 1; overflow: hidden; }
+  .card .foot { flex: none; }
   .card .title {
-    font-weight: 650;
-    line-height: 1.16;
-    letter-spacing: -0.014em;
-    overflow: hidden;
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
+    font-weight: 650; line-height: 1.16; letter-spacing: -0.014em;
+    overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical;
   }
   .card .meta {
-    color: var(--ink-soft);
-    line-height: 1.35;
-    margin-top: 0.45em;
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
+    color: var(--ink-soft); line-height: 1.35; margin-top: 0.45em;
+    overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
   }
   .card .desc {
-    color: var(--ink-soft);
-    line-height: 1.4;
-    margin-top: 0.6em;
-    overflow: hidden;
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 3;
+    color: var(--ink-soft); line-height: 1.4; margin-top: 0.6em;
+    overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4;
   }
   .card .foot {
-    padding: var(--pad);
-    padding-top: 0;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
+    padding: var(--pad); padding-top: 0;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
   }
   .card .attendees { color: var(--ink-faint); white-space: nowrap; }
-  .card .actions { display: flex; gap: 6px; }
-  .card .actions span {
-    border: 1px solid rgba(0,0,0,0.08);
+  .card .kicker {
+    font-size: 0.72em; font-weight: 600; letter-spacing: 0.09em;
+    text-transform: uppercase; color: var(--accent);
+    margin-bottom: 0.5em; display: flex; align-items: center; gap: 0.6em;
+  }
+  .card .kicker .sp { color: var(--ink-faint); font-weight: 500; letter-spacing: 0.06em; }
+
+  /* hover-only actions */
+  .card .acts {
+    position: absolute;
+    right: 8px; bottom: 8px;
+    display: flex; gap: 5px;
+    opacity: 0;
+    transform: translateY(4px);
+    transition: opacity .18s, transform .18s;
+    pointer-events: none;
+  }
+  .card:hover .acts { opacity: 1; transform: none; pointer-events: auto; }
+  .card .acts span {
+    background: rgba(255,255,255,0.92);
+    backdrop-filter: blur(6px);
+    border: 1px solid rgba(0,0,0,0.09);
     border-radius: 999px;
-    padding: 0.28em 0.75em;
+    padding: 0.3em 0.7em;
+    font-size: 12px;
     color: var(--ink-soft);
     cursor: pointer;
     white-space: nowrap;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.07);
   }
-  .card .actions span.primary {
-    background: var(--ink);
-    border-color: var(--ink);
-    color: #fff;
-  }
-  .card .kicker {
-    font-size: 0.72em;
-    font-weight: 600;
-    letter-spacing: 0.09em;
-    text-transform: uppercase;
-    color: var(--accent);
-    margin-bottom: 0.5em;
-    display: flex;
-    align-items: center;
-    gap: 0.6em;
-  }
-  .card .kicker .sp {
-    color: var(--ink-faint);
-    font-weight: 500;
-    letter-spacing: 0.06em;
+  .card .acts span:hover { color: var(--ink); border-color: rgba(0,0,0,0.22); }
+  .card .acts span.primary { background: var(--ink); border-color: var(--ink); color: #fff; }
+
+  .card.t-tiny .body { display: flex; align-items: center; height: 100%; padding: 0 var(--pad); }
+  .card.t-tiny .title { -webkit-line-clamp: 2; font-weight: 550; }
+  .card.t-small .title { -webkit-line-clamp: 3; }
+
+  /* ---------- minimap ---------- */
+  #minimap {
+    position: fixed;
+    right: 16px; bottom: 16px;
+    z-index: 100;
+    border-radius: 10px;
+    border: 1px solid rgba(0,0,0,0.08);
+    background: rgba(255,255,255,0.88);
+    backdrop-filter: blur(10px);
+    box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+    cursor: pointer;
+    display: block;
   }
 
-  /* tiny cards: single centered line */
-  .card.t-tiny .body {
+  /* ---------- legend ---------- */
+  #legend {
+    position: fixed;
+    left: 16px; bottom: 16px;
+    z-index: 100;
     display: flex;
-    align-items: center;
-    height: 100%;
-    padding: 0 var(--pad);
+    flex-direction: column;
+    gap: 2px;
+    background: rgba(255,255,255,0.88);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(0,0,0,0.08);
+    border-radius: 12px;
+    padding: 8px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.08);
   }
-  .card.t-tiny .title {
-    -webkit-line-clamp: 1;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-    display: block;
-    font-weight: 550;
+  #legend .cat {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 12px; color: var(--ink-soft);
+    padding: 3px 6px; border-radius: 7px;
+    user-select: none;
+  }
+  #legend .cat .name { cursor: pointer; }
+  #legend .cat .name:hover { color: var(--ink); }
+  #legend .cat.solo { background: rgba(0,0,0,0.05); color: var(--ink); font-weight: 600; }
+  #legend input[type="color"] {
+    appearance: none; -webkit-appearance: none;
+    width: 13px; height: 13px;
+    border: none; border-radius: 50%;
+    padding: 0; cursor: pointer;
+    background: transparent;
+  }
+  #legend input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
+  #legend input[type="color"]::-webkit-color-swatch { border: none; border-radius: 50%; }
+
+  /* ---------- hint ---------- */
+  #hint {
+    position: fixed;
+    bottom: 20px; left: 50%;
+    transform: translateX(-50%);
+    z-index: 90;
+    font-size: 12px;
+    color: var(--ink-faint);
+    background: rgba(255,255,255,0.8);
+    border: 1px solid rgba(0,0,0,0.05);
+    border-radius: 999px;
+    padding: 6px 14px;
+    pointer-events: none;
+    transition: opacity 1s;
   }
 </style>
 </head>
@@ -176,30 +221,48 @@
   </div>
 </div>
 
-<div id="world"></div>
+<div id="viewport"><div id="world"></div></div>
+<canvas id="minimap"></canvas>
+<div id="legend"></div>
+<div id="hint">drag to pan · scroll to zoom</div>
 
 <script>
 /* =====================================================================
-   Semantic City — first pass: static packed render (screen 1)
+   Semantic City — v1: camera (pan + semantic zoom), minimap, legend,
+   hover actions, animated mode morph.
    ===================================================================== */
 
-/* ---------- seeded rng so the city is stable between reloads ---------- */
+/* ---------- seeded rng ---------- */
 let _s = 1337;
 function rnd() { _s = (_s * 16807) % 2147483647; return (_s - 1) / 2147483646; }
 function pick(a) { return a[Math.floor(rnd() * a.length)]; }
 function ri(lo, hi) { return lo + Math.floor(rnd() * (hi - lo + 1)); }
+function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
 
-/* ---------- categories: subtle pastel tints ---------- */
+/* ---------- categories ---------- */
+const CAT_LABEL = { event: "Events", food: "Food & Drink", community: "Community", classified: "Classifieds", service: "Services", fitness: "Fitness" };
+const CAT_KICKER = { event: "Event", food: "Food & Drink", community: "Community", classified: "Classified", service: "Service", fitness: "Fitness" };
 const CATS = {
-  event:      { tint: "rgba(255,120,90,0.28)",  glow: "rgba(255,120,90,0.14)",  accent: "#d96a4b" },
-  food:       { tint: "rgba(240,170,60,0.30)",  glow: "rgba(240,170,60,0.15)",  accent: "#c08a2e" },
-  community:  { tint: "rgba(90,180,120,0.30)",  glow: "rgba(90,180,120,0.14)",  accent: "#4d9968" },
-  classified: { tint: "rgba(160,120,220,0.28)", glow: "rgba(160,120,220,0.14)", accent: "#8a6cc0" },
-  service:    { tint: "rgba(110,140,200,0.30)", glow: "rgba(110,140,200,0.14)", accent: "#5f7cb8" },
-  fitness:    { tint: "rgba(80,180,190,0.30)",  glow: "rgba(80,180,190,0.14)",  accent: "#3f9aa6" },
+  event:      { accent: "#d96a4b" },
+  food:       { accent: "#c08a2e" },
+  community:  { accent: "#4d9968" },
+  classified: { accent: "#8a6cc0" },
+  service:    { accent: "#5f7cb8" },
+  fitness:    { accent: "#3f9aa6" },
 };
+function hexRgba(hex, a) {
+  const n = parseInt(hex.slice(1), 16);
+  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
+}
+function deriveCatColors() {
+  for (const k of Object.keys(CATS)) {
+    CATS[k].tint = hexRgba(CATS[k].accent, 0.30);
+    CATS[k].glow = hexRgba(CATS[k].accent, 0.15);
+  }
+}
+deriveCatColors();
 
-/* ---------- Port Wrenling: playful fictional data ---------- */
+/* ---------- Port Wrenling data ---------- */
 const VENUES = ["The Soggy Otter","Brinehouse No. 9","Wrenling Commons","The Copper Squid","Halfmoon Arcade","Old Ferry Shed","The Peculiar Pigeon","Gaslamp & Grommet","The Drowned Anchor","Mossbank Hall","The Tilted Teapot","Foghorn Social Club","The Velvet Barnacle","Quayside Works","Lantern Row","The Bent Compass"];
 const STREETS = ["Eelgrass Ln","Cannery Row","Wick St","Perch Ave","Bellpull Blvd","Foghollow Rd","Tidesmith St","Old Mast Way"];
 
@@ -286,25 +349,21 @@ function makeItems() {
     const tpl = TEMPLATES[cat];
     for (let i = 0; i < counts[cat]; i++) {
       const [title, desc] = tpl[i % tpl.length];
-      const suffix = i >= tpl.length ? " · " + pick(["II","weekly","North Quay","encore","vol. " + ri(2,9)]) : "";
+      const suffix = i >= tpl.length
+        ? " · " + (cat === "service" || cat === "food" ? pick(STREETS) : pick(["II","weekly","North Quay","encore","vol. " + ri(2,9)]))
+        : "";
       items.push({
-        id: id++,
-        cat,
-        title: title + suffix,
-        desc,
-        venue: pick(VENUES),
-        street: pick(STREETS),
+        id: id++, cat,
+        title: title + suffix, desc,
+        venue: pick(VENUES), street: pick(STREETS),
         walkMin: ri(2, 38),
-        startsInMin: ri(10, 4320),           // 10 min .. 3 days
-        popularity: rnd(),                    // 0..1
-        uniqueness: rnd(),                    // 0..1
-        affinity: rnd(),                      // fake personal relevance
+        startsInMin: ri(10, 4320),
+        popularity: rnd(), uniqueness: rnd(), affinity: rnd(),
         attendees: ri(0, 240),
         sponsored: rnd() < 0.045,
       });
     }
   }
-  // deterministic shuffle so categories/sizes intermix on the canvas
   for (let i = items.length - 1; i > 0; i--) {
     const j = Math.floor(rnd() * (i + 1));
     [items[i], items[j]] = [items[j], items[i]];
@@ -312,8 +371,8 @@ function makeItems() {
   return items;
 }
 
-/* ---------- scoring: one number decides size ---------- */
-function soonness(m) { return Math.max(0, 1 - m / 1440); } // within a day
+/* ---------- scoring ---------- */
+function soonness(m) { return Math.max(0, 1 - m / 1440); }
 const SCORERS = {
   relevance: it => 0.42 * it.affinity + 0.22 * it.popularity + 0.18 * it.uniqueness + 0.18 * soonness(it.startsInMin),
   soon:      it => 0.75 * Math.max(0, 1 - it.startsInMin / 240) + 0.15 * it.popularity + 0.10 * it.affinity,
@@ -325,13 +384,11 @@ function scoreAll(items, mode) {
     let s = SCORERS[mode](it);
     if (it.sponsored) s = Math.min(1, s + 0.15);
     it.score = Math.max(0.02, s);
-    it.value = Math.max(Math.pow(it.score, 2.6), 0.0065); // exaggerate, but floor so tiny cards stay renderable
+    it.value = Math.max(Math.pow(it.score, 2.6), 0.0065);
   }
 }
 
-/* ---------- binary treemap: order-preserving, good aspect ratios ----------
-   Deliberately NOT sorted by size — the spec's whole point is intermixing.
-   Recursive half-split keeps rectangles chunky regardless of item order. */
+/* ---------- binary treemap (order-preserving → intermixed) ---------- */
 function binaryTreemap(items, x, y, w, h, out) {
   if (!items.length) return;
   if (items.length === 1) { out.push({ it: items[0], x, y, w, h }); return; }
@@ -350,96 +407,295 @@ function binaryTreemap(items, x, y, w, h, out) {
   }
 }
 
-/* ---------- render ---------- */
-const GAP = 6;
-const world = document.getElementById("world");
+/* =====================================================================
+   Camera
+   ===================================================================== */
+const WORLD_FACTOR = 2.5;                      // world is 2.5×2.5 viewports → ~35 cards on screen at z=1
+const viewportEl = document.getElementById("viewport");
+const worldEl = document.getElementById("world");
+let VW = window.innerWidth, VH = window.innerHeight;
+let WW = VW * WORLD_FACTOR, WH = VH * WORLD_FACTOR;
+const cam = { tx: 0, ty: 0, z: 1 };
 
-function tierFor(wpx, hpx) {
-  const area = wpx * hpx;
-  if (area > 30000 && wpx > 175) return "large";
-  if (area > 15000 && wpx > 120) return "medium";
+function clampCam() {
+  cam.z = clamp(cam.z, 0.32, 5);
+  const w = WW * cam.z, h = WH * cam.z;
+  cam.tx = w <= VW ? (VW - w) / 2 : clamp(cam.tx, VW - w, 0);
+  cam.ty = h <= VH ? (VH - h) / 2 : clamp(cam.ty, VH - h, 0);
+}
+function applyCam() {
+  worldEl.style.transform = `translate(${cam.tx}px, ${cam.ty}px) scale(${cam.z})`;
+  drawMinimap();
+  scheduleTierUpdate();
+}
+function centerCamera() {
+  cam.tx = (VW - WW * cam.z) / 2;
+  cam.ty = (VH - WH * cam.z) / 2;
+  clampCam();
+}
+
+/* ---------- pan ---------- */
+let dragging = false, moved = false, lastP = null;
+viewportEl.addEventListener("pointerdown", e => {
+  dragging = true; moved = false; lastP = [e.clientX, e.clientY];
+  viewportEl.classList.add("grabbing");
+  viewportEl.setPointerCapture(e.pointerId);
+});
+viewportEl.addEventListener("pointermove", e => {
+  if (!dragging) return;
+  const dx = e.clientX - lastP[0], dy = e.clientY - lastP[1];
+  if (Math.abs(dx) + Math.abs(dy) > 3) moved = true;
+  lastP = [e.clientX, e.clientY];
+  cam.tx += dx; cam.ty += dy;
+  clampCam(); applyCam();
+  hideHint();
+});
+viewportEl.addEventListener("pointerup", e => {
+  dragging = false;
+  viewportEl.classList.remove("grabbing");
+});
+viewportEl.addEventListener("click", e => {
+  if (moved) { e.stopPropagation(); moved = false; }
+}, true);
+
+/* ---------- zoom (wheel & pinch-as-ctrl+wheel) ---------- */
+viewportEl.addEventListener("wheel", e => {
+  e.preventDefault();
+  const f = Math.exp(-e.deltaY * (e.ctrlKey ? 0.008 : 0.0014));
+  const zNew = clamp(cam.z * f, 0.32, 5);
+  const wx = (e.clientX - cam.tx) / cam.z;
+  const wy = (e.clientY - cam.ty) / cam.z;
+  cam.z = zNew;
+  cam.tx = e.clientX - wx * cam.z;
+  cam.ty = e.clientY - wy * cam.z;
+  clampCam(); applyCam();
+  hideHint();
+}, { passive: false });
+
+/* =====================================================================
+   Cards
+   ===================================================================== */
+const GAP = 6;
+const items = makeItems();
+const els = new Map();        // id -> element
+const rectOf = new Map();     // id -> current world rect
+let currentMode = "relevance";
+let soloCat = null;
+
+function tierFor(w, h) {      // w,h in world px; tier depends on ON-SCREEN size
+  const sw = w * cam.z, sh = h * cam.z;
+  const area = sw * sh;
+  if (area > 30000 && sw > 175) return "large";
+  if (area > 15000 && sw > 120) return "medium";
   if (area > 5200) return "small";
   return "tiny";
 }
 
 function cardHTML(it, tier, wpx, hpx) {
-  const c = CATS[it.cat];
-  const base = Math.sqrt(wpx * hpx);
-  const titleSize = Math.max(11, Math.min(30, base / 9.5));
-  const metaSize = Math.max(9.5, Math.min(14, base / 17));
-  const pad = Math.max(8, Math.min(26, base / 11));
+  const base = Math.sqrt(wpx * hpx);          // world units — text scales with zoom naturally
+  const titleSize = Math.max(11, Math.min(68, base / 9.5));
+  const metaSize = Math.max(9.5, Math.min(22, base / 17));
   const sp = it.sponsored ? '<span class="sp">SPONSORED</span>' : "";
-  const catLabel = { event: "Event", food: "Food & Drink", community: "Community", classified: "Classified", service: "Service", fitness: "Fitness" }[it.cat];
   const when = minutesLabel(it.startsInMin);
-  const clamp = tier === "large" ? 3 : 2;
+  const acts = `<div class="acts"><span class="primary">Interested</span><span>Save</span><span>Hide</span></div>`;
 
-  let inner = "";
   if (tier === "large") {
-    inner = `
+    return `
       <div class="body" style="font-size:${metaSize}px">
-        <div class="kicker">${catLabel}${sp}</div>
-        <div class="title" style="font-size:${titleSize}px; -webkit-line-clamp:${clamp}">${it.title}</div>
+        <div class="kicker">${CAT_KICKER[it.cat]}${sp}</div>
+        <div class="title" style="font-size:${titleSize}px; -webkit-line-clamp:3">${it.title}</div>
         <div class="meta">${it.venue} · ${when} · ${it.walkMin} min walk</div>
         <div class="desc">${it.desc}</div>
       </div>
       <div class="foot" style="font-size:${metaSize}px">
         <span class="attendees">${it.attendees > 0 ? it.attendees + " interested" : "be the first"}</span>
-        <span class="actions"><span class="primary">Interested</span><span>Save</span></span>
-      </div>`;
-  } else if (tier === "medium") {
-    inner = `
+      </div>${acts}`;
+  }
+  if (tier === "medium") {
+    return `
       <div class="body" style="font-size:${metaSize}px">
         ${it.sponsored ? `<div class="kicker">${sp}</div>` : ""}
-        <div class="title" style="font-size:${titleSize}px; -webkit-line-clamp:${clamp}">${it.title}</div>
+        <div class="title" style="font-size:${titleSize}px; -webkit-line-clamp:3">${it.title}</div>
         <div class="meta">${when} · ${it.walkMin} min</div>
-      </div>`;
-  } else if (tier === "small") {
-    inner = `
-      <div class="body">
-        <div class="title" style="font-size:${titleSize}px; -webkit-line-clamp:2">${it.title}</div>
-      </div>`;
-  } else {
-    inner = `
-      <div class="body">
-        <div class="title" style="font-size:${Math.max(10, titleSize)}px">${it.title}</div>
-      </div>`;
+      </div>${acts}`;
   }
-  return inner;
+  if (tier === "small") {
+    return `<div class="body"><div class="title" style="font-size:${titleSize}px">${it.title}</div></div>`;
+  }
+  return `<div class="body"><div class="title" style="font-size:${Math.max(10, titleSize)}px">${it.title}</div></div>`;
 }
 
-function render(items, mode) {
-  scoreAll(items, mode);
-  const W = window.innerWidth, H = window.innerHeight;
-  const rects = [];
-  binaryTreemap(items, 0, 0, W, H, rects);
+function styleCardColors(el, it) {
+  const c = CATS[it.cat];
+  el.style.setProperty("--tint", c.tint);
+  el.style.setProperty("--glow", c.glow);
+  el.style.setProperty("--accent", c.accent);
+}
 
-  world.innerHTML = "";
+function layout(mode, animate = true) {
+  scoreAll(items, mode);
+  const rects = [];
+  binaryTreemap(items, 0, 0, WW, WH, rects);
   for (const r of rects) {
     const wpx = r.w - GAP, hpx = r.h - GAP;
-    if (wpx < 14 || hpx < 12) continue;
+    let el = els.get(r.it.id);
+    if (!el) {
+      el = document.createElement("div");
+      els.set(r.it.id, el);
+      worldEl.appendChild(el);
+      styleCardColors(el, r.it);
+    }
+    if (!animate) el.style.transition = "none";
+    el.style.left = (r.x + GAP / 2) + "px";
+    el.style.top = (r.y + GAP / 2) + "px";
+    el.style.width = wpx + "px";
+    el.style.height = hpx + "px";
+    el.style.setProperty("--pad", Math.max(7, Math.min(40, Math.sqrt(wpx * hpx) / 11)) + "px");
+    if (!animate) requestAnimationFrame(() => { el.style.transition = ""; });
+    rectOf.set(r.it.id, { w: wpx, h: hpx });
     const tier = tierFor(wpx, hpx);
-    const c = CATS[r.it.cat];
-    const el = document.createElement("div");
-    el.className = "card t-" + tier + (r.it.sponsored ? " sponsored" : "");
-    el.style.cssText = `left:${r.x + GAP / 2}px; top:${r.y + GAP / 2}px; width:${wpx}px; height:${hpx}px; --tint:${c.tint}; --glow:${c.glow}; --accent:${c.accent}; --pad:${Math.max(7, Math.min(24, Math.sqrt(wpx * hpx) / 11))}px;`;
+    el.className = "card t-" + tier
+      + (r.it.sponsored ? " sponsored" : "")
+      + (soloCat && r.it.cat !== soloCat ? " dimmed" : "");
+    el.dataset.tier = tier;
     el.innerHTML = cardHTML(r.it, tier, wpx, hpx);
-    world.appendChild(el);
+  }
+  drawMinimap();
+}
+
+/* semantic zoom: rebuild card content when its on-screen tier changes */
+let tierTimer = null;
+function scheduleTierUpdate() {
+  if (tierTimer) return;
+  tierTimer = setTimeout(() => {
+    tierTimer = null;
+    for (const it of items) {
+      const el = els.get(it.id), r = rectOf.get(it.id);
+      if (!el || !r) continue;
+      const tier = tierFor(r.w, r.h);
+      if (el.dataset.tier !== tier) {
+        el.dataset.tier = tier;
+        el.className = "card t-" + tier
+          + (it.sponsored ? " sponsored" : "")
+          + (soloCat && it.cat !== soloCat ? " dimmed" : "");
+        el.innerHTML = cardHTML(it, tier, r.w, r.h);
+      }
+    }
+  }, 90);
+}
+
+/* =====================================================================
+   Minimap
+   ===================================================================== */
+const mm = document.getElementById("minimap");
+const mmCtx = mm.getContext("2d");
+const MM_W = 168;
+let MM_H = 100;
+
+function sizeMinimap() {
+  MM_H = Math.round(MM_W * (WH / WW));
+  const dpr = window.devicePixelRatio || 1;
+  mm.width = MM_W * dpr; mm.height = MM_H * dpr;
+  mm.style.width = MM_W + "px"; mm.style.height = MM_H + "px";
+  mmCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+
+function drawMinimap() {
+  mmCtx.clearRect(0, 0, MM_W, MM_H);
+  const sx = MM_W / WW, sy = MM_H / WH;
+  for (const it of items) {
+    const el = els.get(it.id), r = rectOf.get(it.id);
+    if (!el || !r) continue;
+    const x = parseFloat(el.style.left), y = parseFloat(el.style.top);
+    mmCtx.fillStyle = hexRgba(CATS[it.cat].accent, soloCat && it.cat !== soloCat ? 0.08 : 0.45);
+    mmCtx.fillRect(x * sx + 0.5, y * sy + 0.5, Math.max(1.5, r.w * sx - 1), Math.max(1.5, r.h * sy - 1));
+  }
+  // viewport indicator
+  const vx = -cam.tx / cam.z * sx, vy = -cam.ty / cam.z * sy;
+  const vw = VW / cam.z * sx, vh = VH / cam.z * sy;
+  mmCtx.strokeStyle = "rgba(28,28,30,0.85)";
+  mmCtx.lineWidth = 1.5;
+  mmCtx.strokeRect(vx, vy, Math.min(vw, MM_W), Math.min(vh, MM_H));
+}
+
+function minimapJump(e) {
+  const b = mm.getBoundingClientRect();
+  const wx = (e.clientX - b.left) / MM_W * WW;
+  const wy = (e.clientY - b.top) / MM_H * WH;
+  cam.tx = VW / 2 - wx * cam.z;
+  cam.ty = VH / 2 - wy * cam.z;
+  clampCam(); applyCam();
+}
+let mmDrag = false;
+mm.addEventListener("pointerdown", e => { mmDrag = true; mm.setPointerCapture(e.pointerId); minimapJump(e); });
+mm.addEventListener("pointermove", e => { if (mmDrag) minimapJump(e); });
+mm.addEventListener("pointerup", () => { mmDrag = false; });
+
+/* =====================================================================
+   Legend (colors editable, click name to isolate)
+   ===================================================================== */
+const legend = document.getElementById("legend");
+function buildLegend() {
+  legend.innerHTML = "";
+  for (const cat of Object.keys(CATS)) {
+    const row = document.createElement("div");
+    row.className = "cat" + (soloCat === cat ? " solo" : "");
+    row.dataset.cat = cat;
+    const inp = document.createElement("input");
+    inp.type = "color"; inp.value = CATS[cat].accent;
+    inp.addEventListener("input", () => {
+      CATS[cat].accent = inp.value;
+      deriveCatColors();
+      for (const it of items) if (it.cat === cat) styleCardColors(els.get(it.id), it);
+      drawMinimap();
+    });
+    const name = document.createElement("span");
+    name.className = "name"; name.textContent = CAT_LABEL[cat];
+    name.addEventListener("click", () => {
+      soloCat = soloCat === cat ? null : cat;
+      for (const it of items) {
+        els.get(it.id).classList.toggle("dimmed", !!soloCat && it.cat !== soloCat);
+      }
+      buildLegend(); drawMinimap();
+    });
+    row.append(inp, name);
+    legend.appendChild(row);
   }
 }
 
-const items = makeItems();
-render(items, "relevance");
-window.addEventListener("resize", () => render(items, currentMode));
-
-/* mode chips re-render (static repack for now; morph animation comes next) */
-let currentMode = "relevance";
+/* ---------- modes ---------- */
 document.getElementById("modes").addEventListener("click", e => {
   const m = e.target.closest(".mode");
   if (!m) return;
   document.querySelectorAll(".mode").forEach(x => x.classList.toggle("active", x === m));
   currentMode = m.dataset.mode;
-  render(items, currentMode);
+  layout(currentMode, true);              // cards morph to their new homes
 });
+
+/* ---------- hint ---------- */
+let hintHidden = false;
+function hideHint() {
+  if (hintHidden) return;
+  hintHidden = true;
+  const h = document.getElementById("hint");
+  h.style.opacity = "0";
+  setTimeout(() => h.remove(), 1100);
+}
+
+/* ---------- boot / resize ---------- */
+function boot() {
+  VW = window.innerWidth; VH = window.innerHeight;
+  WW = VW * WORLD_FACTOR; WH = VH * WORLD_FACTOR;
+  worldEl.style.width = WW + "px";
+  worldEl.style.height = WH + "px";
+  sizeMinimap();
+  layout(currentMode, false);
+  centerCamera();
+  applyCam();
+}
+window.addEventListener("resize", boot);
+buildLegend();
+boot();
 </script>
 </body>
 </html>
